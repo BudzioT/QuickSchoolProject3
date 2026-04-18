@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Demo możliwości CSS, HTML, JS</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #0f172a, #020617);
+    color: white;
+    font-family: system-ui;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    text-align: center;
+    margin: 20px;
+  }
+
+  .scene {
+    perspective: 1000px;
+    display: flex;
+    justify-content: center;
+    margin: 40px 0;
+  }
+
+  .cube {
+    width: 120px;
+    height: 120px;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: rotate 10s infinite linear;
+  }
+
+  .face {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(5px);
+  }
+
+  .front  { transform: translateZ(60px); }
+  .back   { transform: rotateY(180deg) translateZ(60px); }
+  .right  { transform: rotateY(90deg) translateZ(60px); }
+  .left   { transform: rotateY(-90deg) translateZ(60px); }
+  .top    { transform: rotateX(90deg) translateZ(60px); }
+  .bottom { transform: rotateX(-90deg) translateZ(60px); }
+
+  @keyframes rotate {
+    from { transform: rotateX(0) rotateY(0); }
+    to   { transform: rotateX(360deg) rotateY(360deg); }
+  }
+
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<h1>Demo możliwości HTML, CSS, JS</h1>
+
+<fancy-card title="Web Components">
+  To jest komponent z Shadow DOM
+</fancy-card>
+
+<div class="scene">
+  <div class="cube">
+    <div class="face front">1</div>
+    <div class="face back">2</div>
+    <div class="face right">3</div>
+    <div class="face left">4</div>
+    <div class="face top">5</div>
+    <div class="face bottom">6</div>
+  </div>
+</div>
+
+<canvas id="bg"></canvas>
+
+<script>
+class FancyCard extends HTMLElement {
+  constructor() {
+    super();
+    const shadow = this.attachShadow({ mode: "open" });
+
+    shadow.innerHTML = `
+      <style>
+        .card {
+          margin: 20px auto;
+          padding: 20px;
+          max-width: 400px;
+          border-radius: 15px;
+          background: rgba(255,255,255,0.1);
+          backdrop-filter: blur(10px);
+          transition: 0.3s;
+        }
+        .card:hover {
+          transform: scale(1.05) rotate(-1deg);
+        }
+        h2 {
+          margin-top: 0;
+        }
+      </style>
+      <div class="card">
+        <h2>${this.getAttribute("title")}</h2>
+        <slot></slot>
+      </div>
+    `;
+  }
+}
+customElements.define("fancy-card", FancyCard);
+
+
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+let particles = [];
+let mouse = { x: null, y: null };
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+window.addEventListener("mousemove", e => {
+  mouse.x = e.x;
+  mouse.y = e.y;
+});
+
+class Particle {
+  constructor() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.vx = (Math.random() - 0.5) * 1.5;
+    this.vy = (Math.random() - 0.5) * 1.5;
+    this.size = Math.random() * 2 + 1;
+  }
+
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+
+    if (mouse.x) {
+      let dx = mouse.x - this.x;
+      let dy = mouse.y - this.y;
+      let dist = Math.sqrt(dx*dx + dy*dy);
+
+      if (dist < 120) {
+        this.x -= dx / 20;
+        this.y -= dy / 20;
+      }
+    }
+  }
+
+  draw() {
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 120; i++) {
+  particles.push(new Particle());
+}
+
+function animate() {
+  ctx.fillStyle = "rgba(2,6,23,0.3)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach(p => {
+    p.update();
+    p.draw();
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
